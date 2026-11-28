@@ -1,0 +1,8 @@
+{
+  "samples/s01_login.py": [
+    {"function": "login", "line_start": 11, "category": "security"},
+    {"function": "module-level", "line_start": 3, "category": "security"},
+    {"function": "login", "line_start": 9, "category": "resource_leak"},
+    {"function": "read_config", "line_start": 20, "category": "resource_leak"}
+  ]
+}
