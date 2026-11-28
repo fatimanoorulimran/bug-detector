@@ -1,5 +1,4 @@
 from crewai import Agent, Task
-from schemas import AnalysisReport, ExplanationReport
 
 
 def _read(path):
@@ -15,8 +14,7 @@ def build_stub_analyzer(llm):
 def build_stub_task(agent):
     return Task(description="Return exactly this JSON and nothing else:\n"
                 + _read("samples/example_findings.json"),
-                expected_output="The same JSON.", agent=agent,
-                output_pydantic=AnalysisReport)
+                expected_output="The same JSON, with no extra text.", agent=agent)
 
 
 def build_stub_explainer(llm):
@@ -27,5 +25,5 @@ def build_stub_explainer(llm):
 def build_stub_explanation_task(agent, analysis_task):
     return Task(description="Return exactly this JSON and nothing else:\n"
                 + _read("samples/example_explanations.json"),
-                expected_output="The same JSON.", agent=agent,
-                context=[analysis_task], output_pydantic=ExplanationReport)
+                expected_output="The same JSON, with no extra text.", agent=agent,
+                context=[analysis_task])

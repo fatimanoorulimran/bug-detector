@@ -1,6 +1,9 @@
 import os
+import re
+
 from crewai import Crew, Process
 from config import get_llm
+from schemas import AnalysisReport, ExplanationReport
 
 if os.getenv("USE_STUBS") == "1":
     from agents.stub_agents import (
@@ -13,6 +16,15 @@ else:
     from agents.explainer import build_explainer, build_explanation_task
 
 os.makedirs("outputs", exist_ok=True)
+
+
+def parse_model(task_output, model):
+    """Turn a task's JSON text into a schemas.py object."""
+    if getattr(task_output, "pydantic", None) is not None:
+        return task_output.pydantic
+    raw = re.sub(r"```(?:json)?", "", task_output.raw).strip()
+    start, end = raw.find("{"), raw.rfind("}")
+    return model.model_validate_json(raw[start:end + 1])
 
 
 def build_crew(use_memory: bool = False) -> Crew:
@@ -30,6 +42,6 @@ def build_crew(use_memory: bool = False) -> Crew:
 def run_pipeline(source_path: str):
     crew = build_crew()
     result = crew.kickoff(inputs={"source_path": source_path})
-    analysis = result.tasks_output[0].pydantic       # AnalysisReport
-    explanation = result.tasks_output[1].pydantic    # ExplanationReport
+    analysis = parse_model(result.tasks_output[0], AnalysisReport)
+    explanation = parse_model(result.tasks_output[1], ExplanationReport)
     return analysis, explanation
