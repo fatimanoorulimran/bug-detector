@@ -4,5 +4,10 @@
     {"function": "module-level", "line_start": 3, "category": "security"},
     {"function": "login", "line_start": 9, "category": "resource_leak"},
     {"function": "read_config", "line_start": 20, "category": "resource_leak"}
+  ],
+  "samples/s02_calculator.py": [
+    {"function": "divide", "line_start": 10, "category": "error_handling"},
+    {"function": "average", "line_start": 17, "category": "logic"},
+    {"function": "evaluate", "line_start": 21, "category": "security"}
   ]
 }
