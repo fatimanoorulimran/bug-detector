@@ -9,66 +9,91 @@ from crewai.tools import tool
 
 @tool("Static Checker")
 def static_checker(path: str) -> str:
-    """Run Bandit, Pylint, and Flake8 on a Python file and return detected issues."""
+    """Run static analysis and return only important findings."""
 
     if not os.path.isfile(path):
         return f"ERROR: File not found: {path}"
 
     results = {}
 
-    checks = {
-        "bandit": [
-            sys.executable, "-m", "bandit",
-            "-f", "json", path
-        ],
-        "pylint": [
-            sys.executable, "-m", "pylint",
-            "--output-format=json", path
-        ],
-        "flake8": [
-            sys.executable, "-m", "flake8",
-            "--format=%(row)d:%(col)d:%(code)s:%(text)s",
-            path
-        ],
-    }
+    # Bandit: Security checks
+    try:
+        process = subprocess.run(
+            [
+                sys.executable, "-m", "bandit",
+                "-f", "json", path
+            ],
+            capture_output=True,
+            text=True,
+            timeout=60
+        )
 
-    for tool_name, command in checks.items():
-        try:
-            process = subprocess.run(
-                command,
-                capture_output=True,
-                text=True,
-                timeout=60
-            )
+        data = json.loads(process.stdout or "{}")
 
-            output = process.stdout.strip()
+        results["bandit"] = [
+            {
+                "line": item.get("line_number"),
+                "severity": item.get("issue_severity"),
+                "confidence": item.get("issue_confidence"),
+                "issue": item.get("issue_text"),
+                "test_id": item.get("test_id")
+            }
+            for item in data.get("results", [])
+            if item.get("test_id") not in ["B404", "B403"]
+        ][:15]
 
-            if tool_name == "bandit":
-                try:
-                    data = json.loads(output or "{}")
-                    results["bandit"] = data.get("results", [])
-                except json.JSONDecodeError:
-                    results["bandit"] = {
-                        "error": process.stderr.strip() or output
-                    }
+    except Exception as e:
+        results["bandit"] = {"error": str(e)}
 
-            elif tool_name == "pylint":
-                try:
-                    results["pylint"] = json.loads(output or "[]")
-                except json.JSONDecodeError:
-                    results["pylint"] = {
-                        "error": process.stderr.strip() or output
-                    }
+    # Pylint: Only warnings and errors
+    try:
+        process = subprocess.run(
+            [
+                sys.executable, "-m", "pylint",
+                "--output-format=json", path
+            ],
+            capture_output=True,
+            text=True,
+            timeout=60
+        )
 
-            else:
-                results["flake8"] = [
-                    line for line in output.splitlines() if line.strip()
-                ]
+        data = json.loads(process.stdout or "[]")
 
-        except subprocess.TimeoutExpired:
-            results[tool_name] = {"error": "Tool timed out"}
+        results["pylint"] = [
+            {
+                "line": item.get("line"),
+                "type": item.get("type"),
+                "symbol": item.get("symbol"),
+                "message": item.get("message")
+            }
+            for item in data
+            if item.get("type") in ["warning", "error", "fatal"]
+        ][:15]
 
-        except Exception as e:
-            results[tool_name] = {"error": str(e)}
+    except Exception as e:
+        results["pylint"] = {"error": str(e)}
+
+    # Flake8: Only genuine code issues
+    try:
+        process = subprocess.run(
+            [
+                sys.executable, "-m", "flake8",
+                "--format=%(row)d:%(code)s:%(text)s",
+                path
+            ],
+            capture_output=True,
+            text=True,
+            timeout=60
+        )
+
+        important_codes = ("E722", "F821")
+
+        results["flake8"] = [
+            line for line in process.stdout.splitlines()
+            if line.split(":")[1].startswith(important_codes)
+        ][:15]
+
+    except Exception as e:
+        results["flake8"] = {"error": str(e)}
 
     return json.dumps(results, indent=2)

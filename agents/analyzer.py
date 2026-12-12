@@ -6,31 +6,38 @@ from tools.ast_parser import ast_parser
 from tools.static_checker import static_checker
 from tools.risk_scorer import risk_scorer
 
+from schemas import AnalysisReport
+
 
 def build_analyzer(llm) -> Agent:
     """Create the Bug Analyzer Agent."""
 
     return Agent(
         role="Senior Python Bug Analyzer",
+
         goal=(
-            "Analyze Python source code, detect real bugs and security "
-            "vulnerabilities, and produce accurate structured findings."
+            "Detect genuine Python bugs and security "
+            "vulnerabilities using analysis tools."
         ),
+
         backstory=(
-            "You are an experienced Python code reviewer and security "
-            "analyst. You use static analysis, AST inspection, and "
-            "bug patterns to identify genuine issues."
+            "You are an experienced Python code reviewer. "
+            "You rely on source code and tool results. "
+            "Never invent bugs, evidence, or line numbers."
         ),
+
         tools=[
             file_reader,
             ast_parser,
             static_checker,
             risk_scorer
         ],
+
         llm=llm,
         verbose=True,
         allow_delegation=False,
-        max_iter=10
+        max_iter=6,
+        max_rpm=1
     )
 
 
@@ -39,38 +46,53 @@ def build_analysis_task(agent: Agent) -> Task:
 
     return Task(
         description="""
-Analyze the Python file provided by the user.
+Analyze this Python file: {file_path}
 
-Follow these steps:
 1. Read the source file using File Reader.
-2. Inspect its structure and risky code using AST Parser.
-3. Run Bandit, Pylint, and Flake8 using Static Checker.
-4. Consult knowledge/bug_patterns.md for known bug patterns.
-5. Identify genuine bugs and security vulnerabilities.
-6. Assign each finding a unique ID: BUG-001, BUG-002, etc.
-7. Calculate risk scores using the Risk Scorer.
-8. Use values from 0 to 100 for risk scoring inputs.
-9. Return no more than 15 findings.
-10. Do not invent file names, function names, or line numbers.
-11. Ignore style-only issues.
+2. Inspect it using AST Parser.
+3. Run Static Checker.
+4. Read knowledge/bug_patterns.md.
+5. Identify genuine bugs and remove duplicates.
+6. Select up to 5 important findings.
+7. Use exact line numbers and function names.
+8. Assign unique IDs: BUG-001, BUG-002, etc.
+9. Use only these categories:
+   security, logic, performance,
+   resource_leak, error_handling.
+10. Call Risk Scorer exactly once for all selected findings.
+11. Pass a JSON list with severity, complexity,
+    exposure, and code_length (integers from 1 to 10).
+12. Use the returned risk scores. Do not calculate scores yourself.
+13. Sort findings by risk_score, highest first.
+14. Keep evidence under 8 words.
+15. Confidence must be low, medium, or high.
 
-Use these categories:
-security, logic, performance, resource_leak, error_handling.
+Return ONLY valid JSON in this exact structure:
 
-For every finding include:
-bug_id, file, function, line_start, line_end,
-category, evidence, risk_score, confidence.
+{
+  "findings": [
+    {
+      "bug_id": "BUG-001",
+      "file": "filename.py",
+      "function": "function_name",
+      "line_start": 1,
+      "line_end": 1,
+      "category": "security",
+      "evidence": "Short evidence",
+      "risk_score": 75,
+      "confidence": "high"
+    }
+  ]
+}
 
-Sort findings by risk_score from highest to lowest.
-
-Target Python file: {file_path}
+Do not use Markdown code fences.
+If no bugs are found, return {"findings": []}.
 """,
+
         expected_output=(
-            "Return valid JSON with a findings array. "
-            "Each finding must contain bug_id, file, function, "
-            "line_start, line_end, category, evidence, "
-            "risk_score, and confidence. "
-            "Return only JSON, with no markdown."
+            "A valid JSON object containing a findings list. "
+            "Each finding must include all required fields."
         ),
+
         agent=agent
     )
