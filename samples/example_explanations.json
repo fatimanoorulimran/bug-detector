@@ -1,0 +1,20 @@
+{"explanations": [
+  {"bug_id": "BUG-001",
+   "root_cause": "The query is built by joining the username into the SQL text, so the database cannot tell the user's text apart from the query.",
+   "plain_explanation": "A person can type SQL code instead of a name and change what the query does.",
+   "severity": "critical",
+   "severity_reason": "An outsider could log in without knowing a password.",
+   "original_snippet": "cur.execute(query)",
+   "fixed_snippet": "cur.execute(\"SELECT * FROM users WHERE name = ?\", (username,))",
+   "why_fix_works": "The ? placeholder sends the username as data, so it is never treated as SQL.",
+   "is_false_positive": false},
+  {"bug_id": "BUG-002",
+   "root_cause": "The file is opened with open() and never closed.",
+   "plain_explanation": "An open file keeps using computer resources until it is closed, and many open files can cause errors.",
+   "severity": "low",
+   "severity_reason": "The code still works, but it wastes resources.",
+   "original_snippet": "f = open(path)",
+   "fixed_snippet": "with open(path) as f:",
+   "why_fix_works": "A with-block closes the file automatically, even if an error happens.",
+   "is_false_positive": false}
+]}

@@ -1,0 +1,10 @@
+{"findings": [
+  {"bug_id": "BUG-001", "file": "samples/s01_login.py", "function": "login",
+   "line_start": 11, "line_end": 12, "category": "security",
+   "evidence": "[tool] bandit B608: SQL built from string concatenation",
+   "risk_score": 88, "confidence": "high"},
+  {"bug_id": "BUG-002", "file": "samples/s01_login.py", "function": "read_config",
+   "line_start": 20, "line_end": 21, "category": "resource_leak",
+   "evidence": "[tool] file opened without a with-block",
+   "risk_score": 41, "confidence": "medium"}
+]}
