@@ -1,0 +1,60 @@
+{
+  "L01_average.py": {
+    "intent": "average(numbers) should return the arithmetic mean of the list.",
+    "bugs": [
+      {
+        "category": "logic",
+        "line": 2
+      }
+    ]
+  },
+  "L02_largest.py": {
+    "intent": "largest(numbers) should return the biggest number in the list.",
+    "bugs": [
+      {
+        "category": "logic",
+        "line": 4
+      }
+    ]
+  },
+  "L03_leap_year.py": {
+    "intent": "is_leap(year) should follow the real leap year rules, so 2000 is a leap year.",
+    "bugs": [
+      {
+        "category": "logic",
+        "line": 2
+      }
+    ]
+  },
+  "L04_factorial.py": {
+    "intent": "factorial(n) should return n! so factorial(5) is 120.",
+    "bugs": [
+      {
+        "category": "logic",
+        "line": 3
+      }
+    ]
+  },
+  "L05_last_item.py": {
+    "intent": "last_item(items) should return the last element of the list.",
+    "bugs": [
+      {
+        "category": "runtime",
+        "line": 2
+      }
+    ]
+  },
+  "L06_even_ok.py": {
+    "intent": "is_even(n) should return True for even numbers and False for odd numbers.",
+    "bugs": []
+  },
+  "L07_syntax.py": {
+    "intent": "greet(name) should return a greeting with the name.",
+    "bugs": [
+      {
+        "category": "syntax",
+        "line": 1
+      }
+    ]
+  }
+}

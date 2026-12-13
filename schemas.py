@@ -8,15 +8,28 @@ class BugFinding(BaseModel):
     function: str                    # "module-level" if not inside a function
     line_start: int
     line_end: int
-    category: Literal["security", "logic", "performance",
-                      "resource_leak", "error_handling"]
+
+    category: Literal[
+        "syntax",
+        "runtime",
+        "logic",
+        "security",
+        "performance",
+        "resource_leak",
+        "error_handling"
+    ]
+
     evidence: str                    # tool message or reasoning that flagged it
     risk_score: int = Field(ge=0, le=100)
     confidence: Literal["low", "medium", "high"]
 
+    # Used for logic errors: what the user wanted vs what the code does
+    expected: str = ""
+    actual: str = ""
+
 
 class AnalysisReport(BaseModel):     # Agent 1 output (task 1)
-    findings: List[BugFinding]       # sorted by risk_score, highest first
+    findings: List[BugFinding] = Field(default_factory=list)   # highest risk first
 
 
 class BugExplanation(BaseModel):
